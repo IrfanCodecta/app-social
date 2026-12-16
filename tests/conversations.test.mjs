@@ -261,3 +261,60 @@ test('a stalled history request ends at its deadline and uses canonical saved me
     globalThis.clearTimeout = originalClearTimeout
   }
 })
+
+test('offline history matches service ordering at a tied page boundary', async () => {
+  const ids = Array.from({ length: 53 }, (_, n) => 'm' + String(n).padStart(2, '0'))
+  globalThis.fetch = async () => { throw new TypeError('offline') }
+  globalThis.window = { mobius: { storage: {
+    async list() {
+      return [
+        ...ids.toReversed().map(id => ({ content: { id, sent_at: 4 } })),
+        { content: { id: 'legacy', sent_at: '999' } },
+        { content: { sent_at: 99 } },
+      ]
+    },
+  } } }
+  const page = await listMessages('peer.example')
+  assert.deepEqual(page.messages.map(message => message.id), ids.slice(-50))
+  assert.equal(page.next_cursor, null)
+})
+
+test('offline group history bounds missing body reads and keeps the latest messages', async () => {
+  let active = 0
+  let peak = 0
+  globalThis.fetch = async () => { throw new TypeError('offline') }
+  globalThis.window = { mobius: { storage: {
+    async list() {
+      return Array.from({ length: 102 }, (_, n) => ({ path: String(101 - n) }))
+    },
+    async get(path) {
+      peak = Math.max(peak, ++active)
+      await new Promise(resolve => setImmediate(resolve))
+      active--
+      if (path === '98') throw new Error('unreadable')
+      return { id: path, sent_at: Number(path) }
+    },
+  } } }
+  const page = await listGroupMessages('group')
+  assert.ok(peak <= 8, 'concurrent reads: ' + peak)
+  const expected = Array.from({ length: 51 }, (_, n) => n + 51).filter(n => n !== 98)
+  assert.deepEqual(page.messages.map(message => message.sent_at), expected)
+})
+
+test('conversation metadata reads stay bounded without changing list order', async () => {
+  let active = 0
+  let peak = 0
+  const dirs = Array.from({ length: 35 }, (_, i) => ({ type: 'directory', name: String(i) }))
+  globalThis.window = { mobius: { storage: {
+    async list() { return dirs },
+    async getWithVersion(path) {
+      peak = Math.max(peak, ++active)
+      await new Promise(resolve => setImmediate(resolve))
+      active--
+      return { value: { gid: path.split('/')[1] } }
+    },
+  } } }
+  const groups = await listGroups()
+  assert.ok(peak <= 8, 'concurrent reads: ' + peak)
+  assert.deepEqual(groups.map(group => group.gid), dirs.map(entry => entry.name))
+})

@@ -257,14 +257,21 @@ async function readFresh(store, path) {
   catch { return store.get(path) }
 }
 
+// Conversations and offline messages can both span thousands of files.
+const READ_BATCH_SIZE = 8
+const HISTORY_PAGE_SIZE = 50
+
 async function listMetadata(prefix) {
   const store = window.mobius?.storage
   if (!store) throw new Error('Conversation storage is unavailable.')
   const entries = await store.list(prefix)
   const directories = entries.filter(entry => entry.type === 'directory')
-  const records = await Promise.all(
-    directories.map(entry => readFresh(store, `${prefix}${entry.name}/meta.json`)),
-  )
+  const records = []
+  for (let i = 0; i < directories.length; i += READ_BATCH_SIZE) {
+    const batch = directories.slice(i, i + READ_BATCH_SIZE)
+    const loaded = await Promise.all(batch.map(entry => readFresh(store, `${prefix}${entry.name}/meta.json`)))
+    records.push(...loaded)
+  }
   return records.filter(Boolean)
 }
 
@@ -276,10 +283,23 @@ async function listStoredMessages(prefix) {
   const store = window.mobius?.storage
   if (!store) return []
   const entries = await store.list(prefix, { includeContent: true })
-  const loaded = await Promise.all(
-    entries.map((e) => (e.content !== undefined ? e.content : store.get(e.path).catch(() => null)))
-  )
-  return loaded.filter(Boolean).sort((a, b) => (a.sent_at || 0) - (b.sent_at || 0))
+  // Match the service's (sent_at, id) order even when the last page
+  // splits several messages with equal timestamps.
+  const time = message => Number.isFinite(message.sent_at) ? message.sent_at : 0
+  let latest = []
+  for (let i = 0; i < entries.length; i += READ_BATCH_SIZE) {
+    const batch = entries.slice(i, i + READ_BATCH_SIZE)
+    const loaded = await Promise.all(batch.map(async entry => {
+      if (entry.content !== undefined) return entry.content
+      try { return await store.get(entry.path) } catch { return null }
+    }))
+    for (const message of loaded) {
+      if (typeof message?.id === 'string' && message.id) latest.push(message)
+    }
+    latest.sort((a, b) => time(a) - time(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    if (latest.length > HISTORY_PAGE_SIZE) latest = latest.slice(-HISTORY_PAGE_SIZE)
+  }
+  return latest
 }
 
 const HISTORY_TIMEOUT_MS = 10_000
@@ -290,7 +310,7 @@ function validHistoryPage(value) {
 }
 
 async function listHistory(path, fallbackPrefix, before, { background = false } = {}) {
-  const query = new URLSearchParams({ limit: '50' })
+  const query = new URLSearchParams({ limit: String(HISTORY_PAGE_SIZE) })
   if (before) query.set('before', before)
   try {
     return await call(`${path}?${query}`, { timeoutMs: HISTORY_TIMEOUT_MS, background })
@@ -298,7 +318,7 @@ async function listHistory(path, fallbackPrefix, before, { background = false } 
     // Canonical per-message records own offline recovery, so an older
     // first-paint page can never hide a newer saved message.
     if (before || error.status) throw error
-    const messages = (await listStoredMessages(fallbackPrefix)).slice(-50)
+    const messages = await listStoredMessages(fallbackPrefix)
     if (messages.length) return { messages, next_cursor: null }
     throw error
   }
