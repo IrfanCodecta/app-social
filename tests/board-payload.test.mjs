@@ -45,3 +45,31 @@ test('20 MiB gallery originals fit without counting the legacy duplicate as a se
   assert.equal(attachmentBytes(image(2)), 2)
   assert.equal(attachmentBytes(image(3)), 3)
 })
+
+test('sizing a gallery does not encode the media or its compatibility copy again', () => {
+  const original = globalThis.TextEncoder
+  let longest = 0
+  globalThis.TextEncoder = class extends original {
+    encode(input) {
+      longest = Math.max(longest, input.length)
+      return super.encode(input)
+    }
+  }
+  try {
+    const post = size => ({
+      text: '📷', attachments: [attachment(size), attachment(size)], thumbnails: [attachment(size)],
+    })
+    const size = 1024 * 1024
+    assert.equal(boardPostWireBytes(post(size)), boardPostWireBytes(post(0)) + 4 * size)
+    assert.ok(longest < size, 'only metadata should need UTF-8 encoding')
+  } finally {
+    globalThis.TextEncoder = original
+  }
+})
+
+test('media sizing still counts JSON escaping and UTF-8 for non-base64 strings', () => {
+  const bytes = data_b64 => boardPostWireBytes({ attachments: [{ data_b64 }] })
+  for (const value of ['BA+/==', '☀', '"', '\\', '\n', '📷']) {
+    assert.equal(bytes(value) - bytes(''), 2 * (Buffer.byteLength(JSON.stringify(value)) - 2))
+  }
+})

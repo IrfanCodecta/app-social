@@ -25,7 +25,18 @@ export function boardPostWireBytes({ text = '', attachment, attachments, thumbna
   }
   if (Array.isArray(thumbnails) && thumbnails.length) envelope.thumbnails = thumbnails
   envelope.sig = SIGNATURE
-  return new TextEncoder().encode(JSON.stringify(envelope)).byteLength
+  // The media is already encoded as ASCII. Count it once per occurrence
+  // (including the compatibility copy), leaving just the JSON quotes in
+  // the metadata. Other strings still go through normal escaping and UTF-8.
+  let mediaBytes = 0
+  const metadata = JSON.stringify(envelope, (key, value) => {
+    if (key === 'data_b64' && typeof value === 'string' && !/[^A-Za-z0-9+/=]/.test(value)) {
+      mediaBytes += value.length
+      return ''
+    }
+    return value
+  })
+  return new TextEncoder().encode(metadata).byteLength + mediaBytes
 }
 
 export function boardPostFitsWireLimit(payload) {
