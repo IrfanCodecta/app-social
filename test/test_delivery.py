@@ -21,6 +21,41 @@ import social_routes
 from service_runtime import Principal
 
 
+class FileHistoryTests(unittest.TestCase):
+  def test_fallback_keeps_only_a_page_of_decoded_messages(self):
+    import json
+    import weakref
+
+    class Record(dict):
+      pass
+
+    live = weakref.WeakValueDictionary()
+    peak = 0
+    decode = json.loads
+
+    def track(text):
+      nonlocal peak
+      record = Record(decode(text))
+      live[record["id"]] = record
+      peak = max(peak, len(live))
+      return record
+
+    with tempfile.TemporaryDirectory() as directory:
+      messages = Path(directory)
+      for n in range(60):
+        name = f"msg-{n:02}"
+        (messages / f"{name}.json").write_text(json.dumps({"id": name, "sent_at": n // 10}))
+      with patch.object(message_history.json, "loads", track):
+        page = message_history._read_file_page(messages, cursor=None, limit=3)
+      self.assertEqual([m["id"] for m in page["messages"]], ["msg-57", "msg-58", "msg-59"])
+      self.assertLessEqual(peak, 8)
+      older = message_history._read_file_page(messages, cursor=page["next_cursor"], limit=3)
+      self.assertEqual([m["id"] for m in older["messages"]], ["msg-54", "msg-55", "msg-56"])
+      first = message_history._read_file_page(messages, cursor=older["next_cursor"], limit=54)
+      self.assertEqual(len(first["messages"]), 54)
+      self.assertIsNone(first["next_cursor"])
+
+
 class DirectDeliveryTests(unittest.IsolatedAsyncioTestCase):
   def setUp(self):
     self.temporary = tempfile.TemporaryDirectory()
