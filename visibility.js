@@ -30,7 +30,7 @@ export function pollWhileVisible(tick, delay, options) {
   let visible = false
   let started = false
   let running = false
-  let again = false
+  let pending = null
   let stopped = false
 
   function schedule() {
@@ -41,7 +41,13 @@ export function pollWhileVisible(tick, delay, options) {
 
   async function run(resumed) {
     timer = null
-    if (stopped || !visible || running) return
+    if (stopped || !visible) return
+    if (running) {
+      // A visibility resume also resets the active refresh cadence. A
+      // later activity nudge must not downgrade it to an ordinary tick.
+      pending = resumed || pending === true
+      return
+    }
     running = true
     try {
       await tick({ resumed })
@@ -49,9 +55,10 @@ export function pollWhileVisible(tick, delay, options) {
       // A failed background refresh waits for the next turn of the cadence.
     } finally {
       running = false
-      if (again) {
-        again = false
-        run(false)
+      if (pending !== null) {
+        const next = pending
+        pending = null
+        run(next)
       } else {
         schedule()
       }
@@ -64,6 +71,7 @@ export function pollWhileVisible(tick, delay, options) {
     started = true
     visible = next
     if (!visible) {
+      pending = null
       clearTimeout(timer)
       timer = null
     } else if (resumed) {
@@ -80,10 +88,6 @@ export function pollWhileVisible(tick, delay, options) {
     unsubscribe()
   }
   stop.now = () => {
-    if (running) {
-      again = true
-      return
-    }
     clearTimeout(timer)
     run(false)
   }
