@@ -124,3 +124,76 @@ test('hyphenated parent and reply IDs never share a thumbnail cache entry', asyn
     delete globalThis.fetch
   }
 })
+
+function useStore(t, store) {
+  globalThis.window = { mobius: { storage: store } }
+  t.after(() => { delete globalThis.window; delete globalThis.fetch })
+}
+
+test('simultaneous thumbnail readers share the same service request through the cache write', async t => {
+  const store = storage()
+  useStore(t, store)
+  let release
+  const writing = new Promise(resolve => { release = resolve })
+  let requests = 0, writes = 0
+  globalThis.fetch = async () => {
+    requests++
+    return Response.json('thumbnail')
+  }
+  store.setBlob = async (path, blob) => {
+    writes++
+    await writing
+    store.values.set(path, blob)
+  }
+  try {
+    const reads = Array.from({ length: 12 }, () => boardThumbnail('one', 0))
+    const [first] = await Promise.all(reads)
+    const next = await boardThumbnail('one')
+    assert.equal(requests, 1)
+    assert.equal(writes, 1)
+    assert.equal(next, first)
+  } finally {
+    release()
+  }
+})
+
+test('failed thumbnail requests are shared but do not prevent a later retry', async t => {
+  useStore(t, storage())
+  let requests = 0
+  globalThis.fetch = async () => {
+    requests++
+    throw new Error('offline')
+  }
+  const reads = await Promise.allSettled([boardThumbnail('one'), boardThumbnail('one')])
+  assert.deepEqual(reads.map(read => read.status), ['rejected', 'rejected'])
+  assert.equal(requests, 1)
+  globalThis.fetch = async () => new Response('fresh')
+  assert.equal(await (await boardThumbnail('one')).text(), 'fresh')
+})
+
+test('two stores keep independent thumbnail requests and index writes', async t => {
+  const first = storage(), second = storage()
+  useStore(t, first)
+  let requests = 0
+  globalThis.fetch = async () => new Response(String(++requests))
+  const a = boardThumbnail('one')
+  window.mobius.storage = second
+  const b = boardThumbnail('one')
+  await Promise.all([a, b])
+  assert.equal(requests, 2)
+  await new Promise(resolve => setTimeout(resolve, 1100))
+  for (const store of [first, second]) {
+    assert.deepEqual(store.values.get('cache/board-thumbnails/index.json')?.paths, ['cache/board-thumbnails/one-0.webp'])
+  }
+})
+
+test('a failed cache write does not pin the response in memory', async t => {
+  const store = storage()
+  useStore(t, store)
+  store.setBlob = async () => { throw new Error('device full') }
+  let requests = 0
+  globalThis.fetch = async () => new Response(String(++requests))
+  assert.equal(await (await boardThumbnail('one')).text(), '1')
+  await new Promise(setImmediate)
+  assert.equal(await (await boardThumbnail('one')).text(), '2')
+})
