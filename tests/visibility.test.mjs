@@ -192,3 +192,54 @@ test('Social background loops gate on the frame, not on document visibility', ()
   assert.doesNotMatch(board, /visibilityState|visibilitychange/)
   assert.doesNotMatch(index, /setInterval/)
 })
+
+for (const nudge of [false, true]) {
+  test(`a slow poll queues one immediate resume ${nudge ? 'with' : 'without'} an activity nudge`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const mobius = shellRuntime()
+    const calls = []
+    let release
+    const stop = pollWhileVisible(async info => {
+      calls.push(info)
+      if (calls.length === 1) await new Promise(resolve => { release = resolve })
+    }, () => 1000, { mobius })
+    t.after(stop)
+    stop.now()
+    mobius.show(false)
+    mobius.show(true)
+    if (nudge) {
+      stop.now()
+      mobius.show(false)
+      mobius.show(true)
+      stop.now()
+    }
+    assert.equal(calls.length, 1)
+    release()
+    await settle()
+    assert.deepEqual(calls, [{ resumed: false }, { resumed: true }])
+    t.mock.timers.tick(1000)
+    await settle()
+    assert.deepEqual(calls[2], { resumed: false })
+  })
+}
+
+test('a queued resume does not run after going back into the background', async t => {
+  const mobius = shellRuntime()
+  const calls = []
+  let release
+  const stop = pollWhileVisible(async info => {
+    calls.push(info)
+    if (calls.length === 1) await new Promise(resolve => { release = resolve })
+  }, () => 1000, { mobius })
+  t.after(stop)
+  stop.now()
+  mobius.show(false)
+  mobius.show(true)
+  mobius.show(false)
+  release()
+  await settle()
+  assert.equal(calls.length, 1)
+  mobius.show(true)
+  await settle()
+  assert.deepEqual(calls, [{ resumed: false }, { resumed: true }])
+})
