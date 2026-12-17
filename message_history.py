@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import heapq
 import json
 import os
 import sqlite3
@@ -421,13 +422,7 @@ def read_page(
   return {"messages": messages, "next_cursor": next_cursor}
 
 
-def _read_file_page(
-  messages_dir: Path, *, cursor: str | None, limit: int,
-) -> dict:
-  """Availability fallback when the disposable SQLite read model is broken."""
-  limit = max(1, min(int(limit), MAX_PAGE_SIZE))
-  before = _decode_cursor(cursor)
-  records = []
+def _file_records(messages_dir: Path, before: tuple[float, str] | None):
   for path in messages_dir.glob("*.json") if messages_dir.is_dir() else ():
     try:
       record = json.loads(path.read_text())
@@ -441,8 +436,18 @@ def _read_file_page(
     key = (float(sent_at), record["id"])
     if before is not None and key >= before:
       continue
-    records.append((key, record))
-  records.sort(key=lambda item: item[0], reverse=True)
+    yield key, record
+
+
+def _read_file_page(
+  messages_dir: Path, *, cursor: str | None, limit: int,
+) -> dict:
+  """Availability fallback when the disposable SQLite read model is broken."""
+  limit = max(1, min(int(limit), MAX_PAGE_SIZE))
+  before = _decode_cursor(cursor)
+  # Scan all filenames, but retain only the requested page and one
+  # extra record to tell whether an older page exists.
+  records = heapq.nlargest(limit + 1, _file_records(messages_dir, before), key=lambda item: item[0])
   selected = records[:limit]
   next_cursor = None
   if len(records) > limit and selected:
