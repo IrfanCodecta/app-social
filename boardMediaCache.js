@@ -14,27 +14,27 @@ const thumbnailPath = (postId, index, replyId) => replyId
   : `cache/board-thumbnails/${encodeURIComponent(postId)}-${index ?? 0}.webp`
 
 const appStorage = () => globalThis.window?.mobius?.storage
-const indexes = new WeakMap()
-let indexWrite = null
+const caches = new WeakMap()
 
-function loadIndex(store) {
-  if (!indexes.has(store)) {
-    indexes.set(store, Promise.resolve(store.get(INDEX_PATH))
-      .then(saved => (Array.isArray(saved?.paths) ? saved.paths : []), () => []))
+function cacheFor(store) {
+  if (!caches.has(store)) {
+    const paths = Promise.resolve(store.get(INDEX_PATH))
+      .then(saved => (Array.isArray(saved?.paths) ? [...saved.paths] : []), () => [])
+    caches.set(store, { paths, pending: new Map(), indexWrite: null })
   }
-  return indexes.get(store)
+  return caches.get(store)
 }
 
-async function rememberThumbnail(store, path, blob) {
-  const paths = await loadIndex(store)
+async function rememberThumbnail(store, cache, path, blob) {
+  const paths = await cache.paths
   await store.setBlob(path, blob)
   const known = paths.indexOf(path)
   if (known !== -1) paths.splice(known, 1)
   paths.push(path)
   const expired = paths.splice(0, Math.max(0, paths.length - THUMBNAIL_LIMIT))
-  clearTimeout(indexWrite)
-  indexWrite = setTimeout(() => {
-    Promise.resolve(store.set(INDEX_PATH, { paths })).catch(() => {})
+  clearTimeout(cache.indexWrite)
+  cache.indexWrite = setTimeout(() => {
+    Promise.resolve(store.set(INDEX_PATH, { paths: [...paths] })).catch(() => {})
   }, INDEX_WRITE_DELAY_MS)
   await Promise.all(expired.map(item => Promise.resolve(store.remove(item)).catch(() => null)))
 }
@@ -44,17 +44,35 @@ export async function boardThumbnail(postId, index, replyId) {
   const path = thumbnailPath(postId, index, replyId)
   const usable = typeof store?.getBlob === 'function' && typeof store?.setBlob === 'function'
     && typeof store?.get === 'function' && typeof store?.set === 'function'
-  // Only ask storage for thumbnails this device saved; a miss would cost a
-  // round trip before the service request.
-  if (usable && (await loadIndex(store)).includes(path)) {
-    try {
-      const saved = await store.getBlob(path)
-      if (saved?.size) return saved
-    } catch { /* fall through to the service */ }
+  const fetchThumbnail = () => replyId
+    ? getReplyMedia(postId, replyId, { thumbnail: true })
+    : getBoardMedia(postId, index, { thumbnail: true })
+  if (!usable) return fetchThumbnail()
+
+  const cache = cacheFor(store)
+  if (cache.pending.has(path)) return cache.pending.get(path)
+
+  // A prefetch and a reader can need the same blob. Return it immediately,
+  // but keep sharing the result until the device cache can serve it.
+  const release = () => cache.pending.delete(path)
+  let saving
+  async function load() {
+    if ((await cache.paths).includes(path)) {
+      try {
+        const saved = await store.getBlob(path)
+        if (saved?.size) return saved
+      } catch { /* fall through to the service */ }
+    }
+    const blob = await fetchThumbnail()
+    if (blob?.size) saving = rememberThumbnail(store, cache, path, blob)
+    return blob
   }
-  const blob = replyId
-    ? await getReplyMedia(postId, replyId, { thumbnail: true })
-    : await getBoardMedia(postId, index, { thumbnail: true })
-  if (blob?.size && usable) rememberThumbnail(store, path, blob).catch(() => {})
-  return blob
+  const pending = load()
+  cache.pending.set(path, pending)
+  try {
+    return await pending
+  } finally {
+    if (saving) saving.then(release, release)
+    else release()
+  }
 }
