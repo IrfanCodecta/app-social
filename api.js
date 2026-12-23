@@ -257,29 +257,64 @@ async function readFresh(store, path) {
   catch { return store.get(path) }
 }
 
-async function listMetadata(prefix) {
+// Conversations and offline messages can both span thousands of files.
+const READ_LIMIT = 8
+const HISTORY_PAGE_SIZE = 50
+
+// A freed slot takes the next item at once, so one slow read never holds up the
+// rest. Once a read fails or the caller's refresh is superseded, no more start.
+async function readEach(items, read, isCurrent = () => true) {
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      if (!isCurrent()) throw abortError()
+      const index = next++
+      try {
+        await read(items[index], index)
+      } catch (error) {
+        next = items.length
+        throw error
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: READ_LIMIT }, worker))
+}
+
+async function listMetadata(prefix, { isCurrent } = {}) {
   const store = window.mobius?.storage
   if (!store) throw new Error('Conversation storage is unavailable.')
   const entries = await store.list(prefix)
   const directories = entries.filter(entry => entry.type === 'directory')
-  const records = await Promise.all(
-    directories.map(entry => readFresh(store, `${prefix}${entry.name}/meta.json`)),
-  )
+  const records = []
+  await readEach(directories, async (entry, index) => {
+    records[index] = await readFresh(store, `${prefix}${entry.name}/meta.json`)
+  }, isCurrent)
   return records.filter(Boolean)
 }
 
-export async function listConversations() {
-  return (await listMetadata('conversations/')).sort((a, b) => (b.last_at || 0) - (a.last_at || 0))
+export async function listConversations(options) {
+  return (await listMetadata('conversations/', options)).sort((a, b) => (b.last_at || 0) - (a.last_at || 0))
 }
 
-async function listStoredMessages(prefix) {
+async function listStoredMessages(prefix, isCurrent) {
   const store = window.mobius?.storage
   if (!store) return []
   const entries = await store.list(prefix, { includeContent: true })
-  const loaded = await Promise.all(
-    entries.map((e) => (e.content !== undefined ? e.content : store.get(e.path).catch(() => null)))
-  )
-  return loaded.filter(Boolean).sort((a, b) => (a.sent_at || 0) - (b.sent_at || 0))
+  // Match the service's (sent_at, id) order even when the last page
+  // splits several messages with equal timestamps.
+  const time = message => Number.isFinite(message.sent_at) ? message.sent_at : 0
+  const latest = []
+  await readEach(entries, async entry => {
+    let message = entry.content
+    if (message === undefined) {
+      try { message = await store.get(entry.path) } catch { return }
+    }
+    if (typeof message?.id !== 'string' || !message.id) return
+    latest.push(message)
+    latest.sort((a, b) => time(a) - time(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    if (latest.length > HISTORY_PAGE_SIZE) latest.shift()
+  }, isCurrent)
+  return latest
 }
 
 const HISTORY_TIMEOUT_MS = 10_000
@@ -289,8 +324,8 @@ function validHistoryPage(value) {
     && (value.next_cursor === null || typeof value.next_cursor === 'string')
 }
 
-async function listHistory(path, fallbackPrefix, before, { background = false } = {}) {
-  const query = new URLSearchParams({ limit: '50' })
+async function listHistory(path, fallbackPrefix, before, { background = false, isCurrent } = {}) {
+  const query = new URLSearchParams({ limit: String(HISTORY_PAGE_SIZE) })
   if (before) query.set('before', before)
   try {
     return await call(`${path}?${query}`, { timeoutMs: HISTORY_TIMEOUT_MS, background })
@@ -298,7 +333,7 @@ async function listHistory(path, fallbackPrefix, before, { background = false } 
     // Canonical per-message records own offline recovery, so an older
     // first-paint page can never hide a newer saved message.
     if (before || error.status) throw error
-    const messages = (await listStoredMessages(fallbackPrefix)).slice(-50)
+    const messages = await listStoredMessages(fallbackPrefix, isCurrent)
     if (messages.length) return { messages, next_cursor: null }
     throw error
   }
@@ -405,7 +440,7 @@ export const acceptGroupInvitation = gid =>
 export const declineGroupInvitation = gid =>
   call(`groups/${encodeURIComponent(gid)}/decline`, { method: 'POST', body: JSON.stringify({}) })
 
-export const listGroups = () => listMetadata('groups/')
+export const listGroups = options => listMetadata('groups/', options)
 
 export async function getGroup(gid) {
   // Creation writes metadata on the server. Read that exact record fresh;

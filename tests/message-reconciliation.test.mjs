@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { listMessages } from '../api.js'
 import {
   addUnseenMessages, isDefinitePrecommitRejection, loadedBefore, markDeliveryUnknown, mergeMessages,
   reconcileLatestPage, reconcileOlderPage, refreshLoadedRows, settleMessage, unconfirmedReactions,
@@ -323,6 +324,27 @@ test('a superseded refresh never applies its older-range rows', async () => {
   }
   await view.refresh({ background: true })
   assert.equal(view.messagesRef.current[0].reactions, undefined)
+})
+
+test('a superseded or closed thread starts no further saved-message reads', async (t) => {
+  t.after(() => { delete globalThis.window; delete globalThis.fetch })
+  const waiting = []
+  let started = 0
+  globalThis.fetch = async () => { throw new TypeError('offline') }
+  globalThis.window = { mobius: { storage: {
+    async list() { return history.map(({ id }) => ({ path: id })) },
+    async get() { started += 1; await new Promise(resolve => waiting.push(resolve)); return null },
+  } } }
+  const view = timeline({ rows: [] })
+  view.loadPage = (cursor, options) => listMessages('peer.example', cursor, options)
+  const refresh = view.refresh({ replace: true })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(started, 8)
+  view.refreshRequest.current += 1
+  waiting.forEach(resolve => resolve())
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(started, 8)
+  assert.equal(await refresh, false)
 })
 
 test('own reaction updates still owed are found locally first, then from the saved message', () => {

@@ -54,11 +54,12 @@ export function useMessageTimeline({
 
   async function refresh({ replace = false, background = false } = {}) {
     const request = ++refreshRequest.current
+    const isCurrent = () => request === refreshRequest.current
     try {
       const [page, extra] = await Promise.all([
-        loadPage(null, { background }), refreshExtra?.(),
+        loadPage(null, { background, isCurrent }), refreshExtra?.(),
       ])
-      if (request !== refreshRequest.current) return false
+      if (!isCurrent()) return false
       const reconciled = reconcileLatestPage(messagesRef.current, page, { replace })
       updateMessages(reconciled.messages)
       if (reconciled.resetCursor) {
@@ -70,7 +71,7 @@ export function useMessageTimeline({
       if (!reconciled.resetCursor) await refreshLoadedHistory(page, request, background)
       return true
     } catch {
-      if (request === refreshRequest.current && !earlierFailed.current) {
+      if (isCurrent() && !earlierFailed.current) {
         setLoadError('Messages couldn’t be refreshed. Your saved history hasn’t been removed.')
       }
       return false
