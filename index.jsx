@@ -345,16 +345,20 @@ export default function App({ appId, token }) {
 
   async function loadConversations() {
     const request = ++conversationLoad.current
+    const isCurrent = () => request === conversationLoad.current
     try {
       const [loaded, loadedGroups] = await Promise.all([
-        api.listConversations(), api.listGroups(),
+        api.listConversations({ isCurrent }), api.listGroups({ isCurrent }),
       ])
-      if (request !== conversationLoad.current) return
+      if (!isCurrent()) return
       setConversations(loaded)
       setGroups(loadedGroups)
       setMessagesState('ready')
     } catch {
-      if (request === conversationLoad.current) setMessagesState('error')
+      if (!isCurrent()) return
+      // One failed list discards the other, so end this load's remaining reads.
+      conversationLoad.current += 1
+      setMessagesState('error')
     }
   }
 

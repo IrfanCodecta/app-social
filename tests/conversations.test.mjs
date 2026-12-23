@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import * as api from '../api.js'
 import {
   getGroup, listConversations, listGroupMessages, listGroups, listMessages,
   requestStatus, watchLatestGroupMessages, watchLatestMessages,
@@ -317,4 +319,137 @@ test('conversation metadata reads stay bounded without changing list order', asy
   const groups = await listGroups()
   assert.ok(peak <= 8, 'concurrent reads: ' + peak)
   assert.deepEqual(groups.map(group => group.gid), dirs.map(entry => entry.name))
+})
+
+const settle = () => new Promise(resolve => setImmediate(resolve))
+
+// Storage whose reads stay open until released; `held` picks which ones.
+function heldReads(names, { held = () => true, entry, value }) {
+  const started = []
+  const waiting = []
+  const read = async (path) => {
+    started.push(path)
+    if (held(path)) await new Promise(resolve => waiting.push(resolve))
+    return value(path)
+  }
+  globalThis.window = { mobius: { storage: {
+    async list(prefix) { return names.map(name => entry(prefix, name)) },
+    get: read,
+    async getWithVersion(path) { return { value: await read(path) } },
+  } } }
+  return { started, release: () => waiting.splice(0).forEach(resolve => resolve()) }
+}
+
+const directories = {
+  entry: (_prefix, name) => ({ type: 'directory', name }),
+  value: path => ({ gid: path.split('/')[1] }),
+}
+
+test('two slow conversation reads never delay the others or change the list order', async () => {
+  const names = Array.from({ length: 17 }, (_, n) => `g${n}`)
+  const reads = heldReads(names, { ...directories, held: path => /\/g[08]\//.test(path) })
+  const list = listGroups()
+  await settle()
+  assert.equal(reads.started.length, 17)
+  reads.release()
+  assert.deepEqual((await list).map(group => group.gid), names)
+})
+
+test('slow saved messages never delay the others or change the latest page', async () => {
+  const names = Array.from({ length: 60 }, (_, n) => String(n))
+  globalThis.fetch = async () => { throw new TypeError('offline') }
+  const reads = heldReads(names, {
+    held: path => path === '0' || path === '59',
+    entry: (_prefix, name) => ({ path: name }),
+    value: path => ({ id: path, sent_at: Number(path) }),
+  })
+  const history = listMessages('peer.example')
+  await settle()
+  assert.equal(reads.started.length, 60)
+  reads.release()
+  assert.deepEqual((await history).messages.map(message => message.id), names.slice(-50))
+})
+
+test('a failed conversation read starts no further reads for the discarded list', async () => {
+  const names = Array.from({ length: 30 }, (_, n) => `g${n}`)
+  const reads = heldReads(names, {
+    ...directories,
+    held: path => !path.includes('/g0/'),
+    value: (path) => {
+      if (path.includes('/g0/')) throw new Error('read failed')
+      return {}
+    },
+  })
+  await assert.rejects(listGroups, /read failed/)
+  reads.release()
+  await settle()
+  assert.equal(new Set(reads.started).size, 8)
+})
+
+function inbox() {
+  const source = readFileSync(new URL('../index.jsx', import.meta.url), 'utf8')
+  const between = (start, end) => {
+    const from = source.indexOf(start)
+    const to = source.indexOf(end, from)
+    assert.ok(from >= 0 && to > from, `${start} exists`)
+    return source.slice(from, to)
+  }
+  const deps = {
+    api, conversationLoad: { current: 0 }, navHandle: { current: null }, hasPrivateAccess: true,
+    setConversations: (value) => { deps.conversations = value }, setGroups: (value) => { deps.groups = value },
+    setMessagesState: (value) => { deps.state = value }, setThread() {},
+  }
+  return Object.assign(deps, Function('deps', `with (deps) {
+    ${between('async function loadConversations()', '  useEffect(')}
+    return { loadConversations, onAccessChange() {
+      ${between('if (hasPrivateAccess) loadConversations()', '  }, [hasPrivateAccess, version])')}
+    } }
+  }`)(deps))
+}
+
+test('losing private access starts no further inbox reads', async () => {
+  const reads = heldReads(Array.from({ length: 20 }, (_, n) => `g${n}`), directories)
+  const view = inbox()
+  const load = view.loadConversations()
+  await settle()
+  assert.equal(reads.started.length, 16, 'eight for each list')
+  view.hasPrivateAccess = false
+  view.onAccessChange()
+  reads.release()
+  await settle()
+  assert.equal(reads.started.length, 16)
+  await load
+  assert.deepEqual([view.conversations, view.groups, view.state], [[], [], 'loading'])
+})
+
+test('a newer inbox refresh ends the older one and still publishes both full lists', async () => {
+  const reads = heldReads(Array.from({ length: 20 }, (_, n) => `g${n}`), directories)
+  const view = inbox()
+  const older = view.loadConversations()
+  await settle()
+  const newer = view.loadConversations()
+  let newerDone = false
+  newer.then(() => { newerDone = true })
+  while (!newerDone) { reads.release(); await settle() }
+  await older
+  assert.equal(reads.started.length, 16 + 40, 'the older refresh stops at its open reads')
+  assert.deepEqual([view.conversations.length, view.groups.length, view.state], [20, 20, 'ready'])
+})
+
+test('one failed inbox list ends the reads of the list it discards', async () => {
+  const reads = heldReads(Array.from({ length: 20 }, (_, n) => `g${n}`), {
+    ...directories,
+    held: path => path.startsWith('groups/'),
+    value: (path) => {
+      if (path.startsWith('conversations/')) throw new Error('read failed')
+      return {}
+    },
+  })
+  const view = inbox()
+  await view.loadConversations()
+  assert.equal(view.state, 'error')
+  const { length } = reads.started
+  reads.release()
+  await settle()
+  assert.equal(reads.started.length, length)
 })
