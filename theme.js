@@ -213,7 +213,7 @@ export const CSS = `
 }
 .cn-own-actions.is-compact .cn-own-action { width: 32px; height: 32px; margin: -6px 0; }
 .cn-own-action:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
-.cn-own-action.is-danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.cn-own-action.is-danger:hover { color: var(--danger-text, var(--danger)); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .cn-own-action:active { transform: scale(.94); }
 .cn-own-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cn-own-action:disabled { opacity: .4; cursor: default; }
@@ -423,9 +423,9 @@ export const CSS = `
 }
 
 .cn-post-copy a, .cn-inline-replies p a {
-  color: var(--accent); text-decoration: none; overflow-wrap: anywhere;
+  color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere;
 }
-.cn-post-copy a:hover, .cn-inline-replies p a:hover { text-decoration: underline; }
+.cn-post-copy a:hover, .cn-inline-replies p a:hover { text-decoration-thickness: 2px; }
 .cn-link-preview {
   min-height: 58px; margin-top: 10px; padding: 10px 12px;
   display: flex; align-items: center; gap: 10px;
@@ -439,7 +439,7 @@ export const CSS = `
 }
 .cn-link-preview-mark {
   width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center;
-  border: 1px solid var(--border); border-radius: 8px; color: var(--accent); font-size: 15px;
+  border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 15px;
 }
 .cn-link-preview-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cn-link-preview-copy strong { font-size: 13px; font-weight: 720; }
@@ -636,8 +636,8 @@ export const CSS = `
 }
 .cn-request-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .cn-request-actions .cn-btn { flex: 1 1 auto; }
-.cn-btn-ghost.is-danger { color: var(--danger); }
-.cn-request-error { color: var(--danger) !important; }
+.cn-btn-ghost.is-danger { color: var(--danger-text, var(--danger)); }
+.cn-request-error { color: var(--danger-text, var(--danger)) !important; }
 .cn-request-quiet {
   flex: 0 0 auto; padding: 16px 20px max(16px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border); color: var(--muted);
@@ -775,7 +775,7 @@ export const CSS = `
 }
 .cn-reply-target-copy { min-width: 0; flex: 1; }
 .cn-reply-target-copy strong, .cn-reply-target-copy span { display: block; }
-.cn-reply-target-copy strong { color: var(--accent); font-size: 12px; font-weight: 760; }
+.cn-reply-target-copy strong { color: var(--text); font-size: 12px; font-weight: 760; }
 .cn-reply-target-copy span {
   margin-top: 3px; color: var(--muted); font-size: 12.5px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1025,7 +1025,7 @@ export const CSS = `
 }
 .cn-welcome-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .cn-inline-error {
-  margin: -3px 0 12px; color: var(--danger); font-size: 13px; line-height: 1.45;
+  margin: -3px 0 12px; color: var(--danger-text, var(--danger)); font-size: 13px; line-height: 1.45;
 }
 .cn-intent-status {
   margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4;
@@ -1041,7 +1041,7 @@ export const CSS = `
 .cn-intent-notice strong { font-size: 14px; line-height: 1.35; letter-spacing: -0.01em; }
 .cn-intent-notice span { margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .cn-intent-notice .cn-btn { flex: 0 0 auto; }
-.cn-intent-notice.is-error { color: var(--danger); }
+.cn-intent-notice.is-error { color: var(--danger-text, var(--danger)); }
 .cn-intent-actions { display: flex; flex: 0 0 auto; gap: 6px; }
 
 /* mobius-ui:Sheet v1 — keep in sync; library candidate. Diverge below the marker only. */
@@ -1187,7 +1187,7 @@ export const CSS = `
 .cn-btn-secondary:hover { border-color: color-mix(in srgb, var(--text) 30%, var(--border)); background: var(--cn-wash); }
 .cn-btn-ghost { background: transparent; border-color: transparent; color: var(--text); }
 .cn-btn-ghost:hover { background: var(--cn-wash); }
-.cn-btn-danger { background: var(--danger); border-color: var(--danger); color: var(--accent-fg); }
+.cn-btn-danger { background: var(--danger-fill, var(--danger)); border-color: transparent; color: var(--accent-fg); }
 .cn-btn-icon { width: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
 /* /mobius-ui:Button */
 .cn-btn { border-radius: 999px; font-weight: 650; }
@@ -1398,7 +1398,7 @@ export const CSS = `
 .cn-member-action p { margin: 0; flex: 1 1 220px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .cn-member-action .cn-btn { min-height: 44px; }
 .cn-group-management { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 16px; }
-.cn-danger-text { color: var(--danger); }
+.cn-danger-text { color: var(--danger-text, var(--danger)); }
 .cn-group-closed { padding: 18px 24px max(18px, env(safe-area-inset-bottom)); text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted); border-top: 1px solid var(--border); }
 .cn-directory-error li { overflow-wrap: anywhere; }
 
@@ -1440,7 +1440,7 @@ export const CSS = `
 }
 .cn-composer-input-line textarea:focus-visible { outline: none; }
 .cn-composer-input-line textarea::placeholder { color: var(--muted); }
-.cn-composer-over { margin: 0; padding: 0 12px 6px; color: var(--danger); font: 500 13px/1.3 var(--font); }
+.cn-composer-over { margin: 0; padding: 0 12px 6px; color: var(--danger-text, var(--danger)); font: 500 13px/1.3 var(--font); }
 /* A 44px target drawing a 40px circle; the margin keeps the pill's height. */
 .cn-composer-send {
   position: relative; width: 44px; height: 44px; margin: -2px; flex: 0 0 auto; align-self: flex-end; padding: 0;
