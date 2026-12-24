@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AddMember, AvatarProfile, Camera, Chat, ChevronLeft, ChevronRight, Search, ShieldPerson, Trash, X,
+  AddMember, AvatarProfile, Camera, Chat, Search, ShieldPerson, X,
 } from '@openai/apps-sdk-ui/components/Icon'
 import {
   addGroupMember, deleteGroup, searchPeople, getGroup, removeGroupMember, renameGroup, requestStatus,
@@ -51,7 +51,7 @@ function useGroupChange(group, onUpdated, showToast) {
   return { busy, change }
 }
 
-/* ── Group settings: a Discord-style window with a section sidebar ─────── */
+/* ── Group settings: a window with the group's name and section tabs ───── */
 
 function managerSummary(group, role) {
   if (group.deleted_at) return 'The creator closed this group. Your existing messages are still here.'
@@ -61,7 +61,7 @@ function managerSummary(group, role) {
   return 'The creator and admins manage this group.'
 }
 
-// Below this window width the sidebar becomes its own screen, as on Discord mobile.
+// From this window width the close button also shows its ESC hint.
 const SETTINGS_SPLIT_MIN_WIDTH = 640
 function useWideWindow(min) {
   const query = `(min-width: ${min}px)`
@@ -82,7 +82,6 @@ export default function GroupSettings({
 }) {
   const wide = useWideWindow(SETTINGS_SPLIT_MIN_WIDTH)
   const [section, setSection] = useState('overview')
-  const [showingNav, setShowingNav] = useState(true) // narrow windows only
   const [adding, setAdding] = useState(false)
   const [locked, setLocked] = useState(false) // a save or delete is in flight
   const [deleted, setDeleted] = useState(false)
@@ -92,34 +91,27 @@ export default function GroupSettings({
   const isCreator = canManage && role === 'creator'
   const close = () => { if (locked) return; if (deleted) onDeleted(); else onClose() }
   const sheetRef = useModalFocus(true, close)
-  const open = next => { setSection(next); setShowingNav(false) }
+  const open = next => setSection(next)
   const sections = [
     { id: 'overview', label: 'Overview' },
     { id: 'members', label: 'Members', count: (group.members || []).length },
+    ...(isCreator ? [{ id: 'delete', label: 'Delete group', danger: true }] : []),
   ]
   const titles = { overview: 'Overview', members: 'Members', delete: deleted ? 'Group deleted' : 'Delete group' }
+  const head = <header className="cn-gs-head">
+    <GroupPicture gid={group.gid} hash={group.icon_hash} name={group.name} className="cn-gs-nav-picture" />
+    <span className="cn-gs-nav-name">{group.name}</span>
+  </header>
+  // The sections are News-style tabs under the group's name.
   const nav = <nav className="cn-gs-nav" aria-label="Group settings sections">
-    <div className="cn-gs-nav-head">
-      <GroupPicture gid={group.gid} hash={group.icon_hash} name={group.name} className="cn-gs-nav-picture" />
-      <span className="cn-gs-nav-name">{group.name}</span>
-    </div>
-    {sections.map(item => <button key={item.id} type="button" className={`cn-gs-nav-item${wide && section === item.id ? ' is-active' : ''}`}
-                                   aria-current={wide && section === item.id ? 'page' : undefined} onClick={() => open(item.id)}>
-      <span>{item.label}</span>{item.count != null && <span className="cn-gs-nav-count">{item.count}</span>}
-      {!wide && <ChevronRight className="cn-gs-nav-chevron" aria-hidden="true" />}
+    {sections.map(item => <button key={item.id} type="button"
+                                   className={`cn-gs-nav-item${item.danger ? ' is-danger' : ''}${section === item.id ? ' is-active' : ''}`}
+                                   aria-current={section === item.id ? 'page' : undefined} onClick={() => open(item.id)}>
+      {item.label}{item.count != null && <span className="cn-gs-nav-count">{item.count}</span>}
     </button>)}
-    {isCreator && <>
-      <div className="cn-gs-nav-divider" role="separator" />
-      <button type="button" className={`cn-gs-nav-item is-danger${wide && section === 'delete' ? ' is-active' : ''}`} onClick={() => open('delete')}>
-        <span>Delete group</span><Trash className="cn-gs-nav-trailing" aria-hidden="true" />
-      </button>
-    </>}
   </nav>
   const content = <section className="cn-gs-content" aria-label={titles[section]}>
-    <header className="cn-gs-content-head">
-      {!wide && <button type="button" className="cn-gs-back" onClick={() => setShowingNav(true)} aria-label="Back to group settings"><ChevronLeft aria-hidden="true" /></button>}
-      <h3>{titles[section]}</h3>
-    </header>
+    <h3 className="cn-sr-only">{titles[section]}</h3>
     {section === 'overview' && <OverviewSection group={group} me={me} canManage={canManage}
       onUpdated={onUpdated} showToast={showToast} onLock={setLocked} />}
     {section === 'members' && <MembersSection group={group} me={me} knownHandles={knownHandles} showToast={showToast}
@@ -133,7 +125,7 @@ export default function GroupSettings({
   return <div className="cn-scrim cn-gs-scrim" onClick={close}>
     <div ref={sheetRef} tabIndex={-1} className="cn-gs" role="dialog" aria-modal="true" aria-label="Group settings"
          onClick={event => event.stopPropagation()}>
-      {wide ? <>{nav}{content}</> : showingNav ? nav : content}
+      {head}{nav}{content}
       <button type="button" className="cn-gs-close" onClick={close} disabled={locked} aria-label="Close group settings">
         <span className="cn-gs-close-ring"><X aria-hidden="true" /></span>
         {wide && <span className="cn-gs-close-key" aria-hidden="true">ESC</span>}

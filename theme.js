@@ -175,7 +175,7 @@ export const CSS = `
 .cn-role-manage h4 { margin: 0 0 8px; color: var(--muted); font: 650 13px/1.2 var(--font); }
 .cn-role-manage .cn-sheet-actions { flex-wrap: wrap; align-items: center; justify-content: flex-start; margin-top: 0; }
 .cn-ban-btn {
-  min-height: 38px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  position: relative; min-height: 36px; padding: 0 16px; border-radius: 9px; cursor: pointer; white-space: nowrap;
   border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
   background: transparent; color: var(--danger-text, var(--danger)); font: 600 14px var(--font);
   transition: background-color .15s ease;
@@ -245,7 +245,6 @@ export const CSS = `
   font: inherit; font-size: 11px; padding: 1px 5px; border-radius: 5px;
   border: 1px solid var(--border); background: var(--surface-2);
 }
-.cn-btn.cn-btn-small { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
 @media (hover: none) {
   .cn-own-action, .cn-own-actions.is-compact .cn-own-action { width: 44px; height: 44px; }
   .cn-own-actions.is-compact .cn-own-action { margin: -12px 0; }
@@ -256,7 +255,6 @@ export const CSS = `
 }
 @media (hover: none) {
   .cn-inline-edit-hint { visibility: hidden; }
-  .cn-btn.cn-btn-small { min-height: 44px; }
 }
 .cn-person {
   padding: 0; border: 0; background: transparent; text-align: left; color: inherit;
@@ -283,14 +281,13 @@ export const CSS = `
 .cn-board-chat { min-height: 100%; display: flex; flex-direction: column; }
 .cn-board-join {
   display: flex; align-items: center; gap: 12px;
-  max-width: 696px; margin-inline: auto; min-height: 56px; padding: 5px 5px 5px 20px;
+  max-width: 696px; margin-inline: auto; min-height: 56px; padding: 5px 10px 5px 20px;
   border: 1px solid var(--border); border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 82%, transparent);
   backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
   pointer-events: auto;
 }
 .cn-board-join-text { flex: 1; min-width: 0; color: var(--muted); font-size: 15px; }
-.cn-board-join .cn-btn { min-height: 44px; padding: 0 20px; border-radius: 999px; }
 .cn-composer-disclosure {
   margin: 7px 4px 0 56px; color: var(--muted); font-size: 12px; line-height: 1.35;
 }
@@ -617,10 +614,9 @@ export const CSS = `
 }
 .cn-message-log { display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
 .cn-history-more {
-  align-self: center; min-height: 44px; padding: 7px 13px; margin-bottom: 4px;
-  border: 1px solid var(--border); border-radius: 999px;
-  background: var(--surface); color: var(--muted); font: inherit;
-  font-size: 12.5px; font-weight: 650; cursor: pointer;
+  position: relative; align-self: center; min-height: 36px; padding: 0 16px; margin-bottom: 4px;
+  border: 1px solid var(--border); border-radius: 9px;
+  background: transparent; color: var(--muted); font: 600 14px/1.2 var(--font); white-space: nowrap; cursor: pointer;
 }
 .cn-history-more:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
 .cn-history-more:disabled { opacity: 0.65; cursor: wait; }
@@ -635,7 +631,6 @@ export const CSS = `
   overflow-wrap: anywhere;
 }
 .cn-request-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.cn-request-actions .cn-btn { flex: 1 1 auto; }
 .cn-btn-ghost.is-danger { color: var(--danger-text, var(--danger)); }
 .cn-request-error { color: var(--danger-text, var(--danger)) !important; }
 .cn-request-quiet {
@@ -1023,7 +1018,7 @@ export const CSS = `
 .cn-welcome > .cn-btn, .cn-welcome-actions {
   grid-column: 2; justify-self: start; margin-top: 11px;
 }
-.cn-welcome-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cn-welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cn-inline-error {
   margin: -3px 0 12px; color: var(--danger-text, var(--danger)); font-size: 13px; line-height: 1.45;
 }
@@ -1042,7 +1037,7 @@ export const CSS = `
 .cn-intent-notice span { margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .cn-intent-notice .cn-btn { flex: 0 0 auto; }
 .cn-intent-notice.is-error { color: var(--danger-text, var(--danger)); }
-.cn-intent-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.cn-intent-actions { display: flex; flex: 0 0 auto; gap: 8px; }
 
 /* mobius-ui:Sheet v1 — keep in sync; library candidate. Diverge below the marker only. */
 .cn-scrim {
@@ -1058,7 +1053,6 @@ export const CSS = `
 .cn-sheet-title { margin: 0 0 12px; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .cn-sheet-body { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .cn-sheet-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
-.cn-sheet-actions .cn-btn { flex: 1; }
 /* /mobius-ui:Sheet */
 .cn-scrim { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
 /* Long scrolling sheets skip the blur: re-blurring the page behind every scroll frame roughly doubled frame time. */
@@ -1171,31 +1165,32 @@ export const CSS = `
 }
 
 /* mobius-ui:Button v1 — keep in sync; library candidate. Diverge below the marker only. */
+/* Möbius's question-card Submit: 36px, 9px corners, one neutral fill. */
 .cn-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 10px 16px; border-radius: 10px;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: fit-content; max-width: 100%; min-height: var(--card-action-height, 36px); padding: 0 var(--card-action-pad, 16px);
+  border: 1px solid var(--btn-edge, color-mix(in srgb, var(--text) 12%, transparent));
+  border-radius: var(--card-action-radius, 9px);
+  background: var(--btn-fill, var(--surface-2)); color: var(--text);
+  font: 600 var(--card-action-font, 14px)/1.2 var(--font); white-space: nowrap; cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+/* A 44px touch target around the 36px controls. */
+@media (any-pointer: coarse) {
+  :is(.cn-btn, .cn-ban-btn, .cn-history-more)::after { content: ''; position: absolute; inset: -5px 0; }
 }
 .cn-btn:active { transform: scale(0.97); }
 .cn-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cn-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
 .cn-btn-primary { background: var(--cn-btn); border-color: var(--cn-btn-edge); color: var(--text); }
 .cn-btn-primary:hover { background: var(--cn-btn-hover); }
-.cn-btn-secondary { background: transparent; }
+.cn-btn-secondary { background: transparent; border-color: var(--border); }
 .cn-btn-secondary:hover { border-color: color-mix(in srgb, var(--text) 30%, var(--border)); background: var(--cn-wash); }
-.cn-btn-ghost { background: transparent; border-color: transparent; color: var(--text); }
-.cn-btn-ghost:hover { background: var(--cn-wash); }
+.cn-btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.cn-btn-ghost:hover { background: var(--cn-wash); color: var(--text); }
 .cn-btn-danger { background: var(--danger-fill, var(--danger)); border-color: transparent; color: var(--accent-fg); }
 .cn-btn-icon { width: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
 /* /mobius-ui:Button */
-.cn-btn { border-radius: 999px; font-weight: 650; }
-/* Primary is filled and bold, secondary an outline at regular weight, so the
-   pair differs without colour. */
-.cn-btn.cn-btn-primary { font-weight: 720; }
-.cn-btn.cn-btn-secondary { font-weight: 500; }
-.cn-btn-block { width: 100%; min-height: 50px; border-radius: 999px; font-size: 15px; }
 
 /* mobius-ui:Input v1 — keep in sync; library candidate. Diverge below the marker only. */
 .cn-input, .cn-textarea {
@@ -1238,9 +1233,9 @@ export const CSS = `
 }
 .cn-join-access .cn-empty-mark svg { width: 20px; height: 20px; }
 .cn-join-access .cn-empty-text { max-width: 380px; }
-.cn-join-access .cn-btn { align-self: stretch; min-height: 48px; margin-top: 16px; border-radius: 999px; }
+.cn-join-access .cn-btn { margin-top: 16px; }
 .cn-join-privacy { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.cn-reply-join { margin: 10px 0 0; min-height: 44px; }
+.cn-reply-join { margin: 10px 0 0; }
 
 /* mobius-ui:Toast v1 — keep in sync; library candidate. */
 .cn-toast {
@@ -1321,14 +1316,10 @@ export const CSS = `
 
 @media (max-width: 480px) {
   .cn-welcome { padding: 14px; }
-  .cn-welcome > .cn-btn, .cn-welcome-actions { grid-column: 1 / -1; width: 100%; }
-  .cn-welcome-actions .cn-btn { flex: 1 1 auto; }
-  .cn-intent-notice { align-items: stretch; flex-direction: column; }
-  .cn-intent-notice .cn-btn { width: 100%; }
-  .cn-intent-actions .cn-btn { flex: 1 1 0; width: auto; }
+  .cn-welcome > .cn-btn, .cn-welcome-actions { grid-column: 1 / -1; }
+  .cn-intent-notice { align-items: flex-start; flex-direction: column; }
   .cn-profile-preview { grid-template-columns: 1fr; }
   .cn-profile-preview-actions { padding-right: 0; }
-  .cn-profile-preview-actions .cn-btn { flex: 1 1 auto; }
   .cn-reaction-grid { grid-template-columns: repeat(5, 44px); }
   .cn-inline-thread { max-height: min(340px, 46vh); }
 }
@@ -1396,7 +1387,6 @@ export const CSS = `
   padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .cn-member-action p { margin: 0; flex: 1 1 220px; font-size: 14px; line-height: 1.45; color: var(--muted); }
-.cn-member-action .cn-btn { min-height: 44px; }
 .cn-group-management { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 16px; }
 .cn-danger-text { color: var(--danger-text, var(--danger)); }
 .cn-group-closed { padding: 18px 24px max(18px, env(safe-area-inset-bottom)); text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted); border-top: 1px solid var(--border); }
@@ -1577,47 +1567,42 @@ export const CSS = `
 .cn-avatar.is-group.has-picture { background: var(--surface-2); }
 .cn-avatar.is-group > img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
-/* ── Group settings: Discord-style window, section sidebar on the left ─── */
+/* ── Group settings: the group's name, News-style section tabs, one section ─ */
 .cn-gs-scrim { align-items: center; padding: 24px; }
 .cn-gs {
-  position: relative; display: flex; width: 100%; max-width: 860px; height: min(640px, calc(100% - 8px));
+  position: relative; display: flex; flex-direction: column; width: 100%; max-width: 720px; height: min(640px, calc(100% - 8px));
   border: 1px solid var(--border); border-radius: 16px; overflow: hidden; outline: none;
   background: var(--bg); animation: cn-gs-in .2s cubic-bezier(.2,.8,.2,1) both;
 }
 @keyframes cn-gs-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
-.cn-gs-nav {
-  flex: 0 0 232px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
-  padding: 22px 10px 18px; background: color-mix(in srgb, var(--surface) 70%, var(--bg));
-  border-right: 1px solid var(--border);
-}
-.cn-gs-nav-head { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 10px 14px; }
+.cn-gs-head { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 22px 96px 6px 28px; }
 .cn-avatar.cn-gs-nav-picture { width: 32px; height: 32px; border-radius: 10px; font-size: 11px; }
 .cn-gs-nav-name {
   min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--text);
 }
+/* News tabs: plain text on one hairline, a 2px underline inset to the label. */
+.cn-gs-nav {
+  flex: 0 0 auto; display: flex; gap: 6px; padding: 0 20px; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.cn-gs-nav::-webkit-scrollbar { display: none; }
 .cn-gs-nav-item {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 10px;
-  border: 0; border-radius: 8px; background: transparent; color: var(--muted);
-  font: 600 15px/1.2 var(--font); text-align: left; cursor: pointer;
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 8px;
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 14px/1 var(--font); white-space: nowrap; cursor: pointer;
+  transition: color .15s; touch-action: manipulation; user-select: none;
 }
-.cn-gs-nav-item > span:first-child { flex: 1; }
-.cn-gs-nav-item:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
-.cn-gs-nav-item.is-active { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
-.cn-gs-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cn-gs-nav-item::after {
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; z-index: 1; height: 2px; border-radius: 2px 2px 0 0;
+}
+.cn-gs-nav-item.is-active { color: var(--text); }
+.cn-gs-nav-item.is-active::after { background: currentColor; }
+.cn-gs-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
 .cn-gs-nav-item.is-danger { color: var(--danger-text, var(--danger)); }
-.cn-gs-nav-item.is-danger:hover, .cn-gs-nav-item.is-danger.is-active { background: color-mix(in srgb, var(--danger) 12%, transparent); }
-.cn-gs-nav-count { font-size: 12px; font-weight: 650; color: var(--muted); }
-.cn-gs-nav-chevron, .cn-gs-nav-trailing { width: 16px; height: 16px; flex: 0 0 auto; }
-.cn-gs-nav-divider { height: 1px; margin: 8px 10px; background: var(--border); }
-.cn-gs-content { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 28px 84px 24px 36px; }
-.cn-gs-content-head { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; }
-.cn-gs-content-head h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.cn-gs-back {
-  width: 40px; height: 40px; margin-left: -10px; display: grid; place-items: center; border: 0; border-radius: 50%;
-  background: transparent; color: var(--text); cursor: pointer;
-}
-.cn-gs-back svg { width: 22px; height: 22px; }
+@media (hover: hover) { .cn-gs-nav-item:not(.is-danger):hover { color: var(--text); } }
+.cn-gs-nav-count { color: inherit; font-variant-numeric: tabular-nums; }
+.cn-gs-content { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 24px 28px; }
 .cn-gs-close {
   position: absolute; top: 22px; right: 22px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer;
@@ -1671,7 +1656,6 @@ export const CSS = `
   animation: cn-gs-bar .18s ease-out both;
 }
 .cn-gs-unsaved > span { flex: 1; min-width: 160px; font-size: 14px; font-weight: 600; }
-.cn-gs-save { background: var(--green-fill, var(--green, #23a55a)); border-color: transparent; color: #fff; }
 @keyframes cn-gs-bar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .cn-gs-danger-card {
   padding: 18px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border)); border-radius: 12px;
@@ -1739,19 +1723,15 @@ export const CSS = `
 .cn-gc-footer { display: flex; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
 .cn-gc-spacer { flex: 1; }
 
-/* Narrow windows: the sidebar and each section are full-height screens. */
+/* Narrow windows: the settings fill the screen. */
 @media (max-width: 639px) {
   .cn-gs-scrim { padding: 0; align-items: stretch; }
   .cn-gs { max-width: none; height: 100%; border: 0; border-radius: 0; }
-  .cn-gs-nav { flex: 1; border-right: 0; padding: 20px 12px; background: var(--bg); }
-  .cn-gs-nav { gap: 6px; }
-  .cn-gs-nav-item { min-height: 52px; padding: 10px 14px; color: var(--text); background: var(--surface); border-radius: 12px; }
-  .cn-gs-nav-divider { background: transparent; margin: 6px 0; }
-  .cn-gs-nav-head { padding: 4px 4px 18px; }
-  .cn-gs-content { padding: 14px 16px 20px; }
-  .cn-gs-close { top: 16px; right: 14px; }
-  .cn-gs-close-ring { width: 40px; height: 40px; border: 0; background: var(--surface); }
-  .cn-gs-content-head { padding-right: 52px; margin-bottom: 16px; }
+  .cn-gs-head { padding: 14px 64px 4px 16px; min-height: 56px; }
+  .cn-gs-nav { padding: 0 8px; }
+  .cn-gs-content { padding: 16px 16px 20px; }
+  .cn-gs-close { top: 14px; right: 14px; }
+  .cn-gs-close-ring { width: 36px; height: 36px; border: 0; background: var(--surface); }
   .cn-gs-overview { flex-direction: column; align-items: stretch; gap: 20px; }
   .cn-gs-picture-col { width: auto; }
   .cn-gs-unsaved { bottom: max(8px, env(safe-area-inset-bottom)); }

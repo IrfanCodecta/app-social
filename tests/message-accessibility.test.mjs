@@ -45,7 +45,9 @@ test('message chrome stays legible, uncopied and at least 44px to touch', () => 
   assert.doesNotMatch(CSS, /\.cn-bubble\.is-mine \{[^}]*background: var\(--accent\)/)
   assert.match(CSS, /\.cn-failed-note \{[^}]*min-height: 44px;[^}]*color: var\(--text\);/)
   assert.match(CSS, /\.cn-failed-note svg \{[^}]*color: var\(--danger\);/)
-  assert.match(CSS, /\.cn-history-more \{[^}]*min-height: 44px;/)
+  // A compact 36px button whose touch target grows to 44px on touch screens.
+  assert.match(CSS, /\.cn-history-more \{[^}]*min-height: 36px;/)
+  assert.match(CSS, /@media \(any-pointer: coarse\) \{\s*:is\([^)]*\.cn-history-more\)::after \{ content: ''; position: absolute; inset: -5px 0; \}/)
   assert.match(CSS, /\.cn-inbox-heading button \{[^}]*min-height: 44px;/)
   assert.match(CSS, /\.cn-message-log \{ display: flex; flex-direction: column; gap: 8px;[^}]*\}/)
 })
