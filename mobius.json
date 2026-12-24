@@ -101,6 +101,15 @@
     "ui/communityRoles.js"
   ],
   "store": {
+    "category": "news",
+    "keywords": [
+      "social",
+      "messages",
+      "community board",
+      "people",
+      "federation",
+      "collaboration"
+    ],
     "tagline": "Your people, across every Möbius.",
     "description": "Social gives every Möbius a direct way to reach people on other instances. Find someone by handle, send private one-to-one messages, create group conversations, or post to a shared community board.\n\nMessages travel directly between each person's Möbius and each side keeps its own copy. Everyone can read the global Community board; join to search People, message, or post. Private conversations stay on the participants’ own instances.",
     "screenshots": [
